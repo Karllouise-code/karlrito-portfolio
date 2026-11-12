@@ -1,6 +1,6 @@
 ---
 title: 'Happy Kids: Building a Fundraising Platform with GraphQL'
-date: '2026-08-08'
+date: '2026-09-08'
 author: Karl Rito
 slug: happy-kids-building-a-fundraising-platform-with-graphql
 description: >-
