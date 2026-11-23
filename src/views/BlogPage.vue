@@ -42,6 +42,8 @@
         </div>
       </section>
 
+      <ReadingShelf />
+
       <section class="blog-posts dark-background">
         <div class="container">
           <div v-if="loading" class="row">
@@ -153,6 +155,7 @@ import { ref, onMounted } from 'vue';
 import matter from 'gray-matter';
 import Header from '@/components/Header.vue';
 import Footer from '@/components/Footer.vue';
+import ReadingShelf from '@/components/ReadingShelf.vue';
 
 const posts = ref([]);
 const loading = ref(true);
