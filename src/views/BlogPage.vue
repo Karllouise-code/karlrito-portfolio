@@ -42,8 +42,6 @@
         </div>
       </section>
 
-      <ReadingShelf />
-
       <section class="blog-posts dark-background">
         <div class="container">
           <div v-if="loading" class="row">
@@ -102,7 +100,11 @@
                 <span class="stat-label">posts published</span>
               </div>
             </div>
+          </div>
 
+          <ReadingShelf />
+
+          <div class="row">
             <div v-for="(post, index) in posts.slice(1)" :key="post.slug || post.url"
                  class="col-lg-6 mb-4"
                  data-aos="fade-up"
@@ -131,7 +133,7 @@
             </div>
           </div>
 
-          <div v-else class="row">
+          <div v-if="!loading && posts.length === 0" class="row">
             <div v-if="error" class="col-12 text-center py-5">
               <p class="text-danger">Error loading blog posts. Please check back later.</p>
             </div>
