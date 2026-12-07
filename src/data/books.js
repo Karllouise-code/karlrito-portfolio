@@ -106,7 +106,9 @@ If you enjoy smart thrillers and creepy investigative mysteries, this is definit
     rating: 5,
     cover: "/images/books/we-were-liars.jpg",
     link: "https://www.goodreads.com/book/show/16143347-we-were-liars",
-    note: "I finished this in January 2019 and left no review.",
+    note: `E. Lockhart’s We Were Liars is a gripping, atmospheric YA novel that follows the wealthy Sinclair family on their private island. Having the family tree and island map right at the start is such a great touch, as it immediately draws you into their privileged world and helps keep track of everyone as the tension builds.
+
+As protagonist Cadence pieces together the details of a mysterious accident from her fifteenth summer, the story unfolds with sharp pacing and an unforgettable twist. It is a haunting, five-star read about privilege, memory, and the consequences of hidden truths.`,
     finishedDate: "2019-01",
   },
 ];
