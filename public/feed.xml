@@ -5,8 +5,35 @@
     <link>https://karllouiserito.netlify.app</link>
     <description>Technical articles and tutorials by Karl Louise Rito, a full-stack web developer.</description>
     <language>en</language>
-    <lastBuildDate>Fri, 17 Jul 2026 15:13:46 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 03:58:04 GMT</lastBuildDate>
     <atom:link href="https://karllouiserito.netlify.app/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title><![CDATA[The Projects I’m Proudest of: Certified Honda Cars and Coche]]></title>
+      <link>https://karllouiserito.netlify.app/blog/the-projects-im-proudest-of-certified-honda-cars-and-coche</link>
+      <guid isPermaLink="true">https://karllouiserito.netlify.app/blog/the-projects-im-proudest-of-certified-honda-cars-and-coche</guid>
+      <description><![CDATA[A look back at Coche and the Certified Honda Cars Philippines platform, two real-world automotive projects that helped me grow as a Laravel, Vue.js, and full-stack developer.]]></description>
+      <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
+      <dc:creator>Karl Rito</dc:creator>
+      <category>Laravel</category>
+    </item>
+    <item>
+      <title><![CDATA[Happy Kids: Building a Fundraising Platform with GraphQL]]></title>
+      <link>https://karllouiserito.netlify.app/blog/happy-kids-building-a-fundraising-platform-with-graphql</link>
+      <guid isPermaLink="true">https://karllouiserito.netlify.app/blog/happy-kids-building-a-fundraising-platform-with-graphql</guid>
+      <description><![CDATA[A thesis project that became more than just a requirement. How two developers built a fundraising CMS for a children's health and education non-profit using Laravel, Vue.js, and GraphQL - and won Best Presentation.]]></description>
+      <pubDate>Tue, 08 Sep 2026 00:00:00 GMT</pubDate>
+      <dc:creator>Karl Rito</dc:creator>
+      <category>Vue.js</category>
+    </item>
+    <item>
+      <title><![CDATA[How I Build Full-Stack Apps with Laravel and Vue.js]]></title>
+      <link>https://karllouiserito.netlify.app/blog/how-i-build-full-stack-apps-with-laravel-and-vue</link>
+      <guid isPermaLink="true">https://karllouiserito.netlify.app/blog/how-i-build-full-stack-apps-with-laravel-and-vue</guid>
+      <description><![CDATA[Laravel and Vue.js is one of the most popular full-stack combinations out there. Here is how I went from writing basic Options API components to building real-world apps with the stack — and what I learned along the way.]]></description>
+      <pubDate>Sat, 08 Aug 2026 00:00:00 GMT</pubDate>
+      <dc:creator>Karl Rito</dc:creator>
+      <category>Vue.js</category>
+    </item>
     <item>
       <title><![CDATA[My Daily Routine as a Developer: Imperfect, But Working]]></title>
       <link>https://karllouiserito.netlify.app/blog/my-daily-routine-as-a-developer-imperfect-but-working</link>
@@ -20,7 +47,7 @@
       <title><![CDATA[How I Use AI Tools to Speed Up My Coding Workflow]]></title>
       <link>https://karllouiserito.netlify.app/blog/how-i-use-ai-tools-to-speed-up-my-coding-workflow</link>
       <guid isPermaLink="true">https://karllouiserito.netlify.app/blog/how-i-use-ai-tools-to-speed-up-my-coding-workflow</guid>
-      <description><![CDATA[AI tools have genuinely changed how I code every day. From GitHub Copilot Chat to Gemini CLI to OpenCode, and Perplexity or Comet for browser tasks, here is my honest breakdown of what I actually use, why I switched, and how it all fits together in my workflow.]]></description>
+      <description><![CDATA[AI tools have genuinely changed how I code every day. From GitHub Copilot Chat to Gemini CLI to a terminal-based tool I found, and Perplexity or Comet for browser tasks, here is my honest breakdown of what I actually use, why I switched, and how it all fits together in my workflow.]]></description>
       <pubDate>Sat, 27 Jun 2026 00:00:00 GMT</pubDate>
       <dc:creator>Karl Rito</dc:creator>
       <category>Productivity</category>
@@ -49,6 +76,15 @@
       <guid isPermaLink="true">https://karllouiserito.netlify.app/blog/my-first-post</guid>
       <description><![CDATA[This is a short summary of my first post!]]></description>
       <pubDate>Sun, 30 Nov 2025 00:00:00 GMT</pubDate>
+      <dc:creator>Karl Rito</dc:creator>
+      
+    </item>
+    <item>
+      <title><![CDATA[undefined]]></title>
+      <link>https://karllouiserito.netlify.app/blog/undefined</link>
+      <guid isPermaLink="true">https://karllouiserito.netlify.app/blog/undefined</guid>
+      <description><![CDATA[]]></description>
+      <pubDate>Invalid Date</pubDate>
       <dc:creator>Karl Rito</dc:creator>
       
     </item>
