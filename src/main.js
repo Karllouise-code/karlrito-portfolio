@@ -1,32 +1,12 @@
-import { createApp } from "vue";
-import App from "./App.vue";
-import router from "./router";
+import { createApp } from 'vue'
+import App from './App.vue'
+import router from './router'
+import { vReveal } from './lib/reveal'
+import '@/assets/css/paper.css'
 
-// Import AOS from npm
-import AOS from "aos";
-import "aos/dist/aos.css";
+const app = createApp(App)
 
-// Import Bootstrap from npm
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
+app.use(router)
+app.directive('reveal', vReveal)
 
-// Import Typed.js from npm
-import Typed from "typed.js";
-
-// Make libraries globally available
-window.AOS = AOS;
-window.Typed = Typed;
-
-// Create Vue app
-const app = createApp(App);
-app.use(router);
-
-// Initialize AOS
-AOS.init({
-  duration: 1000,
-  easing: "ease-in-out",
-  once: true,
-  mirror: false,
-});
-
-app.mount("#app");
+app.mount('#app')

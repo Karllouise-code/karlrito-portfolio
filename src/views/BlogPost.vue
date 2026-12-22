@@ -1,562 +1,316 @@
 <template>
-  <div class="blog-layout">
-    <Header />
+  <div class="post-page">
+    <PageBar />
+    <main class="wrap">
+      <p v-if="loading" class="mono status">Loading post…</p>
 
-    <div class="blog-post-view dark-background">
-      <div class="progress-container">
-        <div class="progress-bar" :style="{ width: scrollProgress + '%' }"></div>
+      <div v-else-if="notFound" class="notfound">
+        <h1 class="nf-title">Post not found</h1>
+        <p class="mono"><RouterLink to="/blog">← Back to all posts</RouterLink></p>
       </div>
 
-      <div class="container py-5">
-        <router-link to="/blog" class="back-link mb-4">
-          <i class="bi bi-arrow-left"></i> Back to Journal
-        </router-link>
+      <article v-else class="post">
+        <header class="post-head" v-reveal>
+          <p class="mono post-meta">
+            <RouterLink to="/blog" class="back">← Writing</RouterLink>
+            <span class="sep">·</span>
+            <span>{{ formatDate(post.date) }}</span>
+            <span v-if="post.category" class="sep">·</span>
+            <span v-if="post.category" class="cat">{{ post.category }}</span>
+            <span v-if="views !== null" class="sep">·</span>
+            <span v-if="views !== null">{{ views }} views</span>
+          </p>
+          <h1 class="post-title">{{ post.title }}</h1>
+          <p v-if="post.description" class="post-desc">{{ post.description }}</p>
+          <p class="mono post-author">By {{ post.author || 'Karl Rito' }}</p>
+        </header>
 
-        <article v-if="post.title" class="post-article" data-aos="fade-up">
-          <header class="post-header">
-            <div class="post-meta mb-3">
-              <span class="post-category" v-if="post.category">{{ post.category }}</span>
-              <span class="divider-dot" v-if="post.category"></span>
-              <span class="post-date">{{ formattedDate }}</span>
-              <span class="divider-dot" v-if="readingTime"></span>
-              <span class="read-time" v-if="readingTime">{{ readingTime }} min read</span>
-              <template v-if="views !== null">
-                <span class="divider-dot"></span>
-                <span class="views-count"><i class="bi bi-eye"></i> {{ views }} views</span>
-              </template>
-            </div>
-            <h1 class="post-title">{{ post.title }}</h1>
-            <div class="title-underline"></div>
-            <div class="author-info mt-4">
-              <div>
-                <span class="author-name">{{ post.author || 'Karl Rito' }}</span>
-                <span class="author-sep">/</span>
-                <span class="author-role">Software Developer</span>
-              </div>
-            </div>
-          </header>
+        <div class="post-body" v-html="html"></div>
 
-          <div class="post-content" v-html="post.content"></div>
-
-          <footer class="post-footer mt-5 pt-5">
-            <div class="share-section">
-              <span class="share-label">Share this</span>
-              <div class="share-links">
-                <a href="#" @click.prevent="share('twitter')" class="share-link">
-                  <i class="bi bi-twitter-x"></i>
-                  <span>Twitter</span>
-                </a>
-                <a href="#" @click.prevent="share('linkedin')" class="share-link">
-                  <i class="bi bi-linkedin"></i>
-                  <span>LinkedIn</span>
-                </a>
-                <a href="#" @click.prevent="share('facebook')" class="share-link">
-                  <i class="bi bi-facebook"></i>
-                  <span>Facebook</span>
-                </a>
-              </div>
-            </div>
-          </footer>
-        </article>
-
-        <div v-else-if="!loading" class="not-found text-center py-5">
-          <i class="bi bi-exclamation-circle display-1 text-muted"></i>
-          <h2 class="mt-4">Post not found</h2>
-          <p class="text-muted">The article you're looking for might have been moved or deleted.</p>
-          <router-link to="/blog" class="btn btn-primary mt-3">Browse all posts</router-link>
-        </div>
-
-        <div v-else class="loading-state text-center py-5">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <Footer />
+        <footer class="post-foot">
+          <RouterLink v-if="prev" :to="`/blog/${prev.slug}`" class="pn mono">← {{ prev.title }}</RouterLink>
+          <span v-else></span>
+          <RouterLink v-if="next" :to="`/blog/${next.slug}`" class="pn mono">{{ next.title }} →</RouterLink>
+        </footer>
+      </article>
+    </main>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed, nextTick } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import matter from 'gray-matter';
-import { marked } from 'marked';
-import hljs from 'highlight.js';
-import 'highlight.js/styles/github-dark.css';
-import Header from '@/components/Header.vue';
-import Footer from '@/components/Footer.vue';
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import matter from 'gray-matter'
+import { marked } from 'marked'
+import hljs from 'highlight.js'
+import 'highlight.js/styles/github-dark.css'
+import PageBar from '@/components/PageBar.vue'
 
-const route = useRoute();
-const router = useRouter();
-const post = ref({});
-const loading = ref(true);
-const scrollProgress = ref(0);
-const views = ref(null);
+const route = useRoute()
 
-const formattedDate = computed(() => {
-  if (!post.value.date) return '';
-  const d = new Date(post.value.date);
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-});
+const post = ref(null)
+const html = ref('')
+const all = ref([])
+const loading = ref(true)
+const notFound = ref(false)
+const views = ref(null)
 
-const readingTime = computed(() => {
-  if (!post.value.rawContent) return 0;
-  const wordsPerMinute = 200;
-  const noOfWords = post.value.rawContent.split(/\s/g).length;
-  return Math.ceil(noOfWords / wordsPerMinute);
-});
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+const formatDate = (d) => {
+  const dt = new Date(d)
+  if (Number.isNaN(dt.getTime())) return String(d)
+  return `${String(dt.getUTCDate()).padStart(2, '0')} ${MONTHS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`
+}
 
-const updateScrollProgress = () => {
-  const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
-  const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-  scrollProgress.value = (winScroll / height) * 100;
-};
-
-const share = (platform) => {
-  const url = window.location.href;
-  const title = post.value.title;
-  let shareUrl = '';
-
-  if (platform === 'twitter') {
-    shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`;
-  } else if (platform === 'linkedin') {
-    shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
-  } else if (platform === 'facebook') {
-    shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-  }
-
-  if (shareUrl) window.open(shareUrl, '_blank');
-};
+const sorted = computed(() => [...all.value].sort((a, b) => new Date(b.date) - new Date(a.date)))
+const idx = computed(() => sorted.value.findIndex((p) => p.slug === route.params.slug))
+const prev = computed(() => (idx.value > 0 ? sorted.value[idx.value - 1] : null))
+const next = computed(() => (idx.value >= 0 && idx.value < sorted.value.length - 1 ? sorted.value[idx.value + 1] : null))
 
 onMounted(async () => {
-  window.addEventListener('scroll', updateScrollProgress);
-  const slug = route.params.slug;
+  const slug = route.params.slug
   try {
-    const rawContent = await import(`../posts/${slug}.md?raw`);
-    const { data, content } = matter(rawContent.default);
+    const modules = import.meta.glob('../posts/*.md', { query: '?raw', import: 'default' })
+    const entries = await Promise.all(
+      Object.entries(modules).map(async ([path, load]) => {
+        const raw = await load()
+        const { data, content } = matter(raw)
+        return {
+          ...data,
+          content,
+          slug: data.slug || path.split('/').pop().replace(/\.md$/, ''),
+        }
+      })
+    )
+    all.value = entries
 
-    post.value = {
-      ...data,
-      content: marked(content),
-      rawContent: content
-    };
+    const found = entries.find((p) => p.slug === slug)
+    if (!found) {
+      notFound.value = true
+      return
+    }
+    post.value = found
 
-    const postTitle = `${post.value.title} — Karl Rito`;
-    const postDesc = post.value.description || `Read ${post.value.title} on Karl Rito's blog.`;
-    const postUrl = `https://karllouiserito.netlify.app/blog/${slug}`;
-    const postImage = post.value.image
-      ? `https://karllouiserito.netlify.app${post.value.image}`
-      : 'https://karllouiserito.netlify.app/og-default.png';
+    const renderer = new marked.Renderer()
+    renderer.code = ({ text, lang }) => {
+      const language = lang && hljs.getLanguage(lang) ? lang : null
+      const highlighted = language
+        ? hljs.highlight(text, { language }).value
+        : hljs.highlightAuto(text).value
+      const langClass = language ? ` language-${language}` : ''
+      return `<pre class="hljs"><code class="hljs${langClass}">${highlighted}</code></pre>`
+    }
+    marked.use({ renderer, gfm: true, breaks: false })
+    html.value = marked.parse(found.content || '')
 
-    document.title = postTitle;
-
-    const setMeta = (attr, key, content) => {
-      let el = document.querySelector(`meta[${attr}="${key}"]`);
-      if (!el) {
-        el = document.createElement('meta');
-        el.setAttribute(attr, key);
-        document.head.appendChild(el);
+    // View counter via Netlify function (graceful fallback in plain `vite dev`)
+    try {
+      const res = await fetch('/.netlify/functions/views', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug }),
+      })
+      if (res.ok) {
+        const d = await res.json()
+        views.value = d.views
       }
-      el.setAttribute('content', content);
-    };
-
-    setMeta('name', 'description', postDesc);
-    setMeta('property', 'og:title', postTitle);
-    setMeta('property', 'og:description', postDesc);
-    setMeta('property', 'og:url', postUrl);
-    setMeta('property', 'og:image', postImage);
-    setMeta('property', 'og:type', 'article');
-    setMeta('name', 'twitter:title', postTitle);
-    setMeta('name', 'twitter:description', postDesc);
-    setMeta('name', 'twitter:image', postImage);
-
-    fetch('/.netlify/functions/views', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slug })
-    })
-      .then((r) => r.json())
-      .then((d) => { views.value = d.views; })
-      .catch(() => {});
+    } catch {
+      /* function not available locally — skip */
+    }
+    if (views.value === null) {
+      try {
+        const res = await fetch(`/.netlify/functions/views?slug=${encodeURIComponent(slug)}`)
+        if (res.ok) {
+          const d = await res.json()
+          views.value = d.views
+        }
+      } catch {
+        /* ignore */
+      }
+    }
   } catch (e) {
-    router.replace('/404');
-    return;
+    console.error('Error loading post:', e)
+    notFound.value = true
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-
-  nextTick(() => {
-    document.querySelectorAll('.post-content pre code').forEach((el) => {
-      hljs.highlightElement(el);
-    });
-  });
-});
-
-onUnmounted(() => {
-  document.title = "Karl Louise Rito";
-  window.removeEventListener('scroll', updateScrollProgress);
-});
+})
 </script>
 
-<style lang="scss" scoped>
-$blog-accent: #e6a817;
-$blog-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
-
-.blog-post-view {
-  background-color: var(--background-color);
-  color: var(--default-color);
+<style scoped>
+.post-page {
   min-height: 100vh;
-  padding-top: 100px;
 }
 
-.progress-container {
-  width: 100%;
-  height: 3px;
-  background: transparent;
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 1001;
-}
-
-.progress-bar {
-  height: 3px;
-  background: $blog-accent;
-  width: 0%;
-  transition: width 0.1s linear;
-}
-
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  color: #8b949e;
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.9rem;
-  transition: color 0.3s;
-  font-family: $blog-mono;
-
-  i {
-    margin-right: 8px;
-    transition: transform 0.3s;
-  }
-
-  &:hover {
-    color: $blog-accent;
-    i {
-      transform: translateX(-5px);
-    }
-  }
-}
-
-.post-article {
-  max-width: 740px;
+.wrap {
+  max-width: 780px;
   margin: 0 auto;
+  padding: clamp(48px, 9vh, 96px) clamp(16px, 3vw, 40px) 90px;
 }
 
-.post-header {
-  margin-bottom: 3rem;
-
-  .post-meta {
-    font-size: 0.85rem;
-    color: #8b949e;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-family: $blog-mono;
-
-    .post-category {
-      background: rgba($blog-accent, 0.1);
-      color: $blog-accent;
-      padding: 0.15rem 0.7rem;
-      border-radius: 3px;
-      font-weight: 600;
-      text-transform: uppercase;
-      font-size: 0.7rem;
-      letter-spacing: 0.5px;
-      border: 1px solid rgba($blog-accent, 0.2);
-    }
-
-    .divider-dot {
-      width: 3px;
-      height: 3px;
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 50%;
-    }
-
-    .read-time i {
-      margin-right: 4px;
-    }
-
-    .views-count {
-      i { margin-right: 4px; }
-    }
-  }
-
-  .post-title {
-    font-size: 2.8rem;
-    font-weight: 800;
-    line-height: 1.15;
-    font-family: "Raleway", sans-serif;
-    letter-spacing: -0.02em;
-    color: #e8ecf1;
-    margin-bottom: 0;
-  }
-
-  .title-underline {
-    width: 60px;
-    height: 3px;
-    background: $blog-accent;
-    margin-top: 1.25rem;
-    border-radius: 2px;
-  }
+.status {
+  color: var(--taupe);
 }
 
-.author-info {
-  font-size: 0.95rem;
-  color: #8b949e;
-
-  .author-name {
-    font-weight: 600;
-    color: #c8cfd8;
-  }
-
-  .author-sep {
-    margin: 0 0.5rem;
-    color: rgba(255, 255, 255, 0.15);
-  }
-
-  .author-role {
-    font-size: 0.85rem;
-  }
+.notfound .nf-title {
+  font-family: var(--font-serif);
+  font-size: clamp(36px, 6vw, 60px);
+  font-weight: 400;
+  margin: 0 0 14px;
+}
+.notfound a {
+  color: var(--rust);
+  text-decoration: none;
 }
 
-.post-content {
-  font-size: 1.1rem;
-  line-height: 1.85;
-  color: rgba(255, 255, 255, 0.85);
-
-  :deep(h2) {
-    font-size: 1.8rem;
-    margin-top: 3rem;
-    margin-bottom: 1rem;
-    color: #e8ecf1;
-    font-family: "Raleway", sans-serif;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-
-  :deep(h3) {
-    font-size: 1.4rem;
-    margin-top: 2.5rem;
-    margin-bottom: 0.75rem;
-    color: #e8ecf1;
-    font-family: "Raleway", sans-serif;
-    font-weight: 700;
-  }
-
-  :deep(h4) {
-    font-size: 1.2rem;
-    margin-top: 2rem;
-    margin-bottom: 0.5rem;
-    color: #e8ecf1;
-    font-family: "Raleway", sans-serif;
-    font-weight: 700;
-  }
-
-  :deep(p) {
-    margin-bottom: 1.5rem;
-  }
-
-  :deep(strong) {
-    color: #e8ecf1;
-  }
-
-  :deep(a) {
-    color: $blog-accent;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1px;
-    transition: color 0.3s;
-
-    &:hover {
-      color: #f0c040;
-    }
-  }
-
-  :deep(blockquote) {
-    position: relative;
-    border-left: none;
-    padding: 1.25rem 1.5rem 1.25rem 3rem;
-    margin: 2.5rem 0;
-    background: rgba(255, 255, 255, 0.02);
-    border-radius: 8px;
-    color: rgba(255, 255, 255, 0.75);
-    font-style: italic;
-
-    &::before {
-      content: '\201C';
-      position: absolute;
-      left: 1rem;
-      top: 0.75rem;
-      font-size: 2.5rem;
-      line-height: 1;
-      color: $blog-accent;
-      font-family: Georgia, serif;
-      opacity: 0.6;
-    }
-  }
-
-  :deep(pre) {
-    background: #0d1117;
-    padding: 1.5rem;
-    border-radius: 10px;
-    margin: 2rem 0;
-    overflow-x: auto;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    font-size: 0.9rem;
-    line-height: 1.6;
-  }
-
-  :deep(code) {
-    font-family: $blog-mono;
-    font-size: 0.9em;
-    background: rgba(255, 255, 255, 0.06);
-    padding: 0.15rem 0.35rem;
-    border-radius: 4px;
-    color: #e2e8f0;
-  }
-
-  :deep(pre code) {
-    background: transparent;
-    padding: 0;
-    color: #f0f6fc;
-    font-size: 0.9rem;
-  }
-
-  :deep(ul), :deep(ol) {
-    margin-bottom: 1.5rem;
-    padding-left: 1.5rem;
-
-    li {
-      margin-bottom: 0.5rem;
-    }
-  }
-
-  :deep(img) {
-    max-width: 100%;
-    height: auto;
-    border-radius: 10px;
-    margin: 2.5rem 0;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
-  }
-
-  :deep(hr) {
-    border: none;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.08);
-    margin: 2.5rem 0;
-  }
-
-  :deep(table) {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 2rem 0;
-    font-size: 0.95rem;
-
-    th, td {
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 0.6rem 1rem;
-      text-align: left;
-    }
-
-    th {
-      background: rgba(255, 255, 255, 0.04);
-      font-weight: 600;
-      color: #e8ecf1;
-    }
-
-    td {
-      color: rgba(255, 255, 255, 0.75);
-    }
-  }
-}
-
-.post-footer {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.share-section {
+.post-meta {
+  color: var(--taupe);
   display: flex;
-  align-items: center;
-  gap: 1.25rem;
-
-  .share-label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: #8b949e;
-    font-family: $blog-mono;
-  }
-
-  .share-links {
-    display: flex;
-    gap: 8px;
-  }
-
-  .share-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0.4rem 0.9rem;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    color: #8b949e;
-    text-decoration: none;
-    font-size: 0.85rem;
-    transition: all 0.25s;
-
-    i {
-      font-size: 1rem;
-    }
-
-    span {
-      font-size: 0.8rem;
-    }
-
-    &:hover {
-      background: rgba($blog-accent, 0.1);
-      border-color: rgba($blog-accent, 0.3);
-      color: $blog-accent;
-      transform: translateY(-2px);
-    }
-  }
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 22px;
+}
+.post-meta .back {
+  color: var(--rust);
+  text-decoration: none;
+}
+.post-meta .back:hover {
+  color: var(--ink);
+}
+.post-meta .cat {
+  color: var(--rust);
+}
+.sep {
+  opacity: 0.5;
 }
 
-@media (max-width: 768px) {
-  .blog-post-view {
-    padding-top: 80px;
-  }
+.post-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(34px, 5.4vw, 58px);
+  line-height: 1.05;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
 
-  .post-header {
-    .post-title {
-      font-size: 2rem;
-    }
-  }
+.post-desc {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.5;
+  color: var(--taupe);
+  margin: 18px 0 0;
+}
 
-  .post-content {
-    font-size: 1rem;
-  }
+.post-author {
+  color: var(--taupe);
+  margin: 16px 0 0;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--hairline-strong);
+}
 
-  .share-section {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem;
-  }
+.post-body {
+  padding-top: 30px;
+  font-size: 15.5px;
+  line-height: 1.85;
+  color: var(--ink-soft);
+}
+
+.post-body :deep(h1),
+.post-body :deep(h2),
+.post-body :deep(h3),
+.post-body :deep(h4) {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--ink);
+  margin: 1.6em 0 0.6em;
+  line-height: 1.2;
+}
+.post-body :deep(h1) { font-size: 2em; }
+.post-body :deep(h2) { font-size: 1.6em; border-bottom: 1px solid var(--hairline); padding-bottom: 0.3em; }
+.post-body :deep(h3) { font-size: 1.3em; }
+.post-body :deep(p) { margin: 0 0 1.2em; }
+.post-body :deep(a) { color: var(--rust); }
+.post-body :deep(ul),
+.post-body :deep(ol) { margin: 0 0 1.2em; padding-left: 1.4em; }
+.post-body :deep(li) { margin-bottom: 0.4em; }
+.post-body :deep(blockquote) {
+  margin: 1.6em 0;
+  padding: 4px 0 4px 18px;
+  border-left: 2px solid var(--rust);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.15em;
+  color: var(--ink);
+}
+.post-body :deep(code) {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--paper-3);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.post-body :deep(pre) {
+  margin: 1.4em 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+}
+.post-body :deep(pre code) {
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.post-body :deep(img) {
+  max-width: 100%;
+  border: 1px solid var(--hairline);
+  margin: 1.4em 0;
+}
+.post-body :deep(hr) {
+  border: none;
+  border-top: 1px solid var(--hairline-strong);
+  margin: 2.2em 0;
+}
+.post-body :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.4em 0;
+  font-size: 14px;
+}
+.post-body :deep(th),
+.post-body :deep(td) {
+  border: 1px solid var(--hairline);
+  padding: 8px 12px;
+  text-align: left;
+}
+.post-body :deep(th) {
+  background: var(--paper-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.post-foot {
+  margin-top: 56px;
+  padding-top: 22px;
+  border-top: 1px solid var(--hairline-strong);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.pn {
+  color: var(--rust);
+  text-decoration: none;
+  max-width: 46ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pn:hover {
+  color: var(--ink);
 }
 </style>

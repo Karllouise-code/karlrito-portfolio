@@ -5,7 +5,7 @@
     <link>https://karllouiserito.netlify.app</link>
     <description>Technical articles and tutorials by Karl Louise Rito, a full-stack web developer.</description>
     <language>en</language>
-    <lastBuildDate>Tue, 08 Dec 2026 03:58:04 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 22 Dec 2026 01:33:03 GMT</lastBuildDate>
     <atom:link href="https://karllouiserito.netlify.app/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
       <title><![CDATA[The Projects I’m Proudest of: Certified Honda Cars and Coche]]></title>
@@ -76,15 +76,6 @@
       <guid isPermaLink="true">https://karllouiserito.netlify.app/blog/my-first-post</guid>
       <description><![CDATA[This is a short summary of my first post!]]></description>
       <pubDate>Sun, 30 Nov 2025 00:00:00 GMT</pubDate>
-      <dc:creator>Karl Rito</dc:creator>
-      
-    </item>
-    <item>
-      <title><![CDATA[undefined]]></title>
-      <link>https://karllouiserito.netlify.app/blog/undefined</link>
-      <guid isPermaLink="true">https://karllouiserito.netlify.app/blog/undefined</guid>
-      <description><![CDATA[]]></description>
-      <pubDate>Invalid Date</pubDate>
       <dc:creator>Karl Rito</dc:creator>
       
     </item>

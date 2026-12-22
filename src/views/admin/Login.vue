@@ -1,146 +1,144 @@
 <template>
-  <div class="login-container dark-background">
-    <div class="login-card">
-      <div class="text-center mb-4">
-        <div class="lock-icon mb-3">
-          <i class="bi bi-shield-lock"></i>
-        </div>
-        <h2 class="login-title">Admin Access</h2>
-        <p class="text-muted">Enter password to continue</p>
-      </div>
-
-      <form @submit.prevent="handleLogin">
-        <div class="mb-4">
-          <input 
-            v-model="password" 
-            type="password" 
-            class="form-control" 
-            placeholder="Password"
-            required
-            :class="{ 'is-invalid': error }"
-          >
-          <div v-if="error" class="invalid-feedback">
-            {{ error }}
-          </div>
-        </div>
-        
-        <button type="submit" class="btn btn-primary w-100 py-2">
-          Unlock Dashboard
-        </button>
+  <div class="login">
+    <PageBar />
+    <main class="center">
+      <form class="card" @submit.prevent="handleLogin" v-reveal>
+        <p class="mono lock">✳ Admin</p>
+        <h1 class="title">Sign in to the <em>editor.</em></h1>
+        <label class="mono" for="pw">Password</label>
+        <input
+          id="pw"
+          v-model="password"
+          type="password"
+          class="input"
+          placeholder="••••••••"
+          autocomplete="current-password"
+          autofocus
+        />
+        <p v-if="error" class="error mono">{{ error }}</p>
+        <button type="submit" class="btn mono" :disabled="busy">{{ busy ? 'Checking…' : 'Unlock →' }}</button>
+        <RouterLink to="/" class="back mono">← Back to site</RouterLink>
       </form>
-      
-      <div class="mt-4 text-center">
-        <router-link to="/" class="back-link">
-          <i class="bi bi-arrow-left"></i> Back to Portfolio
-        </router-link>
-      </div>
-    </div>
+    </main>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import PageBar from '@/components/PageBar.vue'
 
-const router = useRouter();
-const password = ref('');
-const error = ref('');
+const router = useRouter()
+const password = ref('')
+const error = ref('')
+const busy = ref(false)
 
 const handleLogin = async () => {
+  busy.value = true
+  error.value = ''
   try {
+    // Auth happens server-side in the Netlify function (ADMIN_PASSWORD env var)
     const res = await fetch('/.netlify/functions/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: password.value }),
-    });
+    })
 
-    const data = await res.json();
+    const data = await res.json()
 
     if (data.authenticated) {
-      sessionStorage.setItem('admin_auth', 'true');
-      router.push('/admin');
+      sessionStorage.setItem('admin_auth', 'true')
+      router.push('/admin')
     } else {
-      error.value = 'Incorrect password. Access denied.';
-      password.value = '';
+      error.value = 'Incorrect password. Access denied.'
+      password.value = ''
     }
   } catch {
-    error.value = 'Network error. Could not reach authentication server.';
-    password.value = '';
+    error.value = 'Network error. Could not reach authentication server.'
+    password.value = ''
+  } finally {
+    busy.value = false
   }
-};
+}
 </script>
 
-<style lang="scss" scoped>
-.login-container {
-  height: 100vh;
+<style scoped>
+.login {
+  min-height: 100vh;
+}
+.center {
+  min-height: calc(100vh - var(--topbar-h));
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--background-color);
-  color: var(--default-color);
+  padding: 40px 16px;
 }
-
-.login-card {
+.card {
   width: 100%;
   max-width: 400px;
-  padding: 40px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--hairline-strong);
+  background: var(--paper-2);
+  padding: 36px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-
-.lock-icon {
-  font-size: 3rem;
-  color: var(--accent-color);
+.lock {
+  color: var(--rust);
+  margin: 0;
 }
-
-.login-title {
-  font-family: "Raleway", sans-serif;
-  font-weight: 700;
-  letter-spacing: 1px;
+.title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 32px;
+  margin: 0 0 8px;
 }
-
-.form-control {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #fff;
-  padding: 12px;
-  border-radius: 8px;
-  
-  &:focus {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: var(--accent-color);
-    box-shadow: none;
-    color: #fff;
-  }
-  
-  &::placeholder {
-    color: rgba(255, 255, 255, 0.3);
-  }
+.title em {
+  color: var(--rust);
 }
-
-.btn-primary {
-  background: var(--accent-color);
-  border: none;
-  font-weight: 600;
-  border-radius: 8px;
-  transition: all 0.3s ease;
-  
-  &:hover {
-    background: #0678e3;
-    transform: translateY(-2px);
-  }
+label {
+  color: var(--taupe);
 }
-
-.back-link {
-  color: rgba(255, 255, 255, 0.5);
+.input {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--paper);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+.input:focus {
+  border-color: var(--rust);
+}
+.error {
+  color: var(--rust);
+  margin: 0;
+}
+.btn {
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 13px;
+  margin-top: 6px;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+.btn:hover:not(:disabled) {
+  background: var(--rust);
+  border-color: var(--rust);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.back {
+  color: var(--taupe);
   text-decoration: none;
-  font-size: 0.9rem;
-  transition: color 0.3s ease;
-  
-  &:hover {
-    color: var(--accent-color);
-  }
+  margin-top: 8px;
+  text-align: center;
+}
+.back:hover {
+  color: var(--rust);
 }
 </style>

@@ -1,103 +1,72 @@
 <template>
-  <div class="blog-editor dark-background">
-    <div v-if="hasUnsavedSession" class="restore-banner">
-      <span>We found an unsaved session from your last visit. Would you like to restore it?</span>
-      <div class="banner-actions">
-        <button @click="restoreLastSession" class="btn btn-sm btn-primary">Restore Session</button>
-        <button @click="hasUnsavedSession = false" class="btn btn-sm btn-link text-white">Dismiss</button>
-      </div>
-    </div>
-    <div class="editor-header">
-      <div class="container-fluid d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center">
-          <router-link to="/admin" class="back-link me-4">
-            <i class="bi bi-arrow-left"></i>
-          </router-link>
-          <h2 class="mb-0">{{ isEditing ? 'Edit Post' : 'New Blog Post' }}</h2>
-        </div>
-        <div class="editor-actions">
-          <button @click="saveDraft" class="btn btn-outline-light me-2">
-            <i class="bi bi-save"></i> Save Draft
-          </button>
-          <button @click="exportMarkdown" class="btn btn-outline-light me-2">
-            <i class="bi bi-download"></i> Export Markdown
-          </button>
-          <button @click="publishToGithub" class="btn btn-success" :disabled="publishing">
-            <i v-if="publishing" class="bi bi-arrow-repeat spin"></i>
-            <i v-else class="bi bi-github"></i>
-            {{ publishing ? 'Publishing...' : 'Publish to GitHub' }}
-          </button>
-        </div>
-      </div>
+  <div class="editor">
+    <PageBar />
+
+    <div v-if="hasUnsavedSession && !isEditing" class="restore mono">
+      <span>Unsaved session found.</span>
+      <span class="restore-actions">
+        <button type="button" @click="restoreLastSession">Restore</button>
+        <button type="button" @click="dismissSession">Dismiss</button>
+      </span>
     </div>
 
-    <div class="editor-container">
-      <!-- Form Section -->
-      <div class="editor-form p-4">
-        <div class="row g-3">
-          <div class="col-md-8">
-            <label class="form-label">Title</label>
-            <input v-model="form.title" @input="updateSlug" type="text" class="form-control" placeholder="Enter post title...">
-          </div>
-          <div class="col-md-4">
-            <label class="form-label">Slug</label>
-            <input v-model="form.slug" type="text" class="form-control" placeholder="url-friendly-slug">
-          </div>
-          <div class="col-md-4">
-            <label class="form-label">Date</label>
-            <input v-model="form.date" type="date" class="form-control">
-          </div>
-          <div class="col-md-4">
-            <label class="form-label">Category</label>
-            <input v-model="form.category" type="text" class="form-control" placeholder="e.g., Tutorial, News">
-          </div>
-          <div class="col-md-4">
-            <label class="form-label">Author</label>
-            <input v-model="form.author" type="text" class="form-control" placeholder="Karl Rito">
-          </div>
-          <div class="col-12">
-            <label class="form-label">Description (Summary)</label>
-            <textarea v-model="form.description" class="form-control" rows="2" placeholder="Brief summary of the post..."></textarea>
-          </div>
-        </div>
+    <div v-if="loadedDraft && isEditing" class="restore mono">
+      <span>Local draft loaded.</span>
+      <span class="restore-actions">
+        <button v-if="hasPublishedSource" type="button" @click="resetToPublished">Reset to published</button>
+      </span>
+    </div>
 
-        <div class="content-editor mt-4">
-          <label class="form-label">Content (Markdown)</label>
-          <textarea v-model="form.content" class="form-control markdown-textarea" rows="20" placeholder="Write your post content here using Markdown..."></textarea>
-        </div>
+    <header class="ed-head">
+      <RouterLink to="/admin" class="mono back">← Dashboard</RouterLink>
+      <h1 class="ed-title">{{ isEditing ? 'Edit post' : 'New post' }}</h1>
+      <div class="ed-actions mono">
+        <button type="button" class="act" @click="saveDraft">Save draft</button>
+        <button type="button" class="act" @click="exportMarkdown">Export .md ↓</button>
+        <button type="button" class="act primary" :disabled="publishing" @click="publishToGithub">
+          {{ publishing ? 'Publishing…' : 'Publish to GitHub ↑' }}
+        </button>
       </div>
+    </header>
 
-      <!-- Preview Section -->
-      <div class="editor-preview p-4 border-start">
-        <div class="preview-label mb-3">
-          <i class="bi bi-eye"></i> Live Preview
+    <div class="ed-grid">
+      <form class="ed-form" @submit.prevent>
+        <label class="mono">Title<input v-model="form.title" class="input" placeholder="Post title" @input="updateSlug" /></label>
+        <div class="ed-2col">
+          <label class="mono">Slug<input v-model="form.slug" class="input" placeholder="post-slug" :disabled="isEditing" /></label>
+          <label class="mono">Date<input v-model="form.date" type="date" class="input" /></label>
         </div>
-        <div class="preview-content">
-          <header class="post-header mb-4">
-            <div class="post-meta mb-2">
-              <span class="badge bg-primary me-2" v-if="form.category">{{ form.category }}</span>
-              <span class="text-muted">{{ formatDate(form.date) }}</span>
-            </div>
-            <h1 class="preview-title">{{ form.title || 'Untitled Post' }}</h1>
-          </header>
-          <div class="markdown-preview" v-html="previewHtml"></div>
+        <div class="ed-2col">
+          <label class="mono">Author<input v-model="form.author" class="input" /></label>
+          <label class="mono">Category<input v-model="form.category" class="input" placeholder="Vue.js" /></label>
         </div>
+        <label class="mono">Description<textarea v-model="form.description" class="input area" rows="3" placeholder="One-line summary…"></textarea></label>
+        <label class="mono grow">Markdown<textarea v-model="form.content" class="input area mono-area" rows="18" placeholder="Write in markdown…"></textarea></label>
+      </form>
+
+      <div class="ed-preview">
+        <p class="mono preview-label">Preview</p>
+        <div class="preview-body" v-html="previewHtml"></div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import matter from 'gray-matter';
-import { marked } from 'marked';
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import matter from 'gray-matter'
+import { marked } from 'marked'
+import PageBar from '@/components/PageBar.vue'
 
-const route = useRoute();
-const router = useRouter();
+const route = useRoute()
+const router = useRouter()
 
-const isEditing = ref(false);
-const hasUnsavedSession = ref(false);
+const isEditing = ref(false)
+const hasUnsavedSession = ref(false)
+const publishing = ref(false)
+const loadedDraft = ref(false)
+const hasPublishedSource = ref(false)
 
 const form = ref({
   title: '',
@@ -106,43 +75,37 @@ const form = ref({
   author: 'Karl Rito',
   description: '',
   category: '',
-  content: ''
-});
+  content: '',
+})
 
-const previewHtml = computed(() => {
-  return marked(form.value.content || '*No content yet.*');
-});
+const previewHtml = computed(() => marked.parse(form.value.content || '*No content yet.*'))
 
 const updateSlug = () => {
   if (!isEditing.value) {
-    form.value.slug = form.value.title
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/\s+/g, '-');
+    form.value.slug = form.value.title.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-')
   }
-};
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return '';
-  return new Date(dateStr).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-};
+}
 
 const restoreLastSession = () => {
-  const lastSession = localStorage.getItem('editor_current_draft');
+  const lastSession = localStorage.getItem('editor_current_draft')
   if (lastSession) {
-    form.value = JSON.parse(lastSession);
-    hasUnsavedSession.value = false;
-    alert('Session restored!');
+    form.value = JSON.parse(lastSession)
+    hasUnsavedSession.value = false
   }
-};
+}
+
+const dismissSession = () => {
+  localStorage.removeItem('editor_current_draft')
+  hasUnsavedSession.value = false
+}
 
 const saveDraft = () => {
-  form.value.lastSaved = new Date().toISOString();
-  localStorage.setItem(`draft_${form.value.slug || 'new'}`, JSON.stringify(form.value));
-  alert('Draft saved to local storage! You can access it from the Admin Dashboard.');
-};
-
-const publishing = ref(false);
+  form.value.lastSaved = new Date().toISOString()
+  localStorage.setItem(`draft_${form.value.slug || 'new'}`, JSON.stringify(form.value))
+  localStorage.setItem('editor_current_draft', JSON.stringify(form.value))
+  loadedDraft.value = true
+  alert('Draft saved to local storage! You can access it from the Admin Dashboard.')
+}
 
 const exportMarkdown = () => {
   const frontmatter = {
@@ -151,41 +114,40 @@ const exportMarkdown = () => {
     author: form.value.author,
     slug: form.value.slug,
     description: form.value.description,
-    category: form.value.category
-  };
-
-  const mdContent = matter.stringify(form.value.content, frontmatter);
-  const blob = new Blob([mdContent], { type: 'text/markdown' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${form.value.slug || 'post'}.md`;
-  a.click();
-  URL.revokeObjectURL(url);
-};
+    category: form.value.category,
+  }
+  const mdContent = matter.stringify(form.value.content, frontmatter)
+  const blob = new Blob([mdContent], { type: 'text/markdown' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${form.value.slug || 'post'}.md`
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 const publishToGithub = async () => {
   if (!form.value.title || !form.value.slug || !form.value.content) {
-    alert('Please fill in the title, slug, and content before publishing.');
-    return;
+    alert('Please fill in the title, slug, and content before publishing.')
+    return
   }
 
-  const owner = import.meta.env.VITE_GITHUB_OWNER;
-  const repo = import.meta.env.VITE_GITHUB_REPO;
+  const owner = import.meta.env.VITE_GITHUB_OWNER
+  const repo = import.meta.env.VITE_GITHUB_REPO
 
   if (!owner || !repo) {
-    alert('GitHub repo not configured. Set VITE_GITHUB_OWNER and VITE_GITHUB_REPO in your .env file.');
-    return;
+    alert('GitHub repo not configured. Set VITE_GITHUB_OWNER and VITE_GITHUB_REPO in your .env file.')
+    return
   }
 
-  let token = localStorage.getItem('github_token');
+  let token = localStorage.getItem('github_token')
   if (!token) {
-    token = prompt('Enter your GitHub personal access token (requires repo scope):');
-    if (!token) return;
-    localStorage.setItem('github_token', token);
+    token = prompt('Enter your GitHub personal access token (requires repo scope):')
+    if (!token) return
+    localStorage.setItem('github_token', token)
   }
 
-  publishing.value = true;
+  publishing.value = true
 
   try {
     const frontmatter = {
@@ -194,28 +156,27 @@ const publishToGithub = async () => {
       author: form.value.author,
       slug: form.value.slug,
       description: form.value.description,
-      category: form.value.category
-    };
+      category: form.value.category,
+    }
+    const mdContent = matter.stringify(form.value.content, frontmatter)
+    const content = btoa(unescape(encodeURIComponent(mdContent)))
 
-    const mdContent = matter.stringify(form.value.content, frontmatter);
-    const content = btoa(unescape(encodeURIComponent(mdContent)));
+    const filePath = `src/posts/${form.value.slug}.md`
+    const apiBase = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`
 
-    const filePath = `src/posts/${form.value.slug}.md`;
-    const apiBase = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`;
-
-    let sha = null;
+    let sha = null
     try {
-      const check = await fetch(apiBase, { headers: { Authorization: `token ${token}` } });
-      if (check.ok) {
-        sha = (await check.json()).sha;
-      }
-    } catch {}
+      const check = await fetch(apiBase, { headers: { Authorization: `token ${token}` } })
+      if (check.ok) sha = (await check.json()).sha
+    } catch {
+      /* new file */
+    }
 
     const body = {
       message: sha ? `Update post: ${form.value.title}` : `New post: ${form.value.title}`,
       content,
-      ...(sha ? { sha } : {})
-    };
+      ...(sha ? { sha } : {}),
+    }
 
     const res = await fetch(apiBase, {
       method: 'PUT',
@@ -224,222 +185,279 @@ const publishToGithub = async () => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
-    });
+    })
 
     if (res.ok) {
-      const result = await res.json();
-      const postUrl = `${import.meta.env.VITE_SITE_URL || ''}/blog/${form.value.slug}`;
-      alert(`Published! Netlify will auto-deploy shortly.\n\nView at: ${postUrl}\n\nCommit: ${result.commit?.sha?.slice(0, 7) || ''}`);
+      const result = await res.json()
+      const postUrl = `${import.meta.env.VITE_SITE_URL || ''}/blog/${form.value.slug}`
+      alert(`Published! Netlify will auto-deploy shortly.\n\nView at: ${postUrl}\n\nCommit: ${result.commit?.sha?.slice(0, 7) || ''}`)
+      localStorage.removeItem('editor_current_draft')
+      hasUnsavedSession.value = false
     } else {
-      const err = await res.json();
-      alert(`GitHub error: ${err.message}`);
+      const err = await res.json()
+      alert(`GitHub error: ${err.message}`)
     }
   } catch (err) {
-    alert(`Network error: ${err.message}`);
+    alert(`Network error: ${err.message}`)
   } finally {
-    publishing.value = false;
+    publishing.value = false
   }
-};
+}
+
+const loadPublishedPost = async (slug) => {
+  const modules = import.meta.glob('../../posts/*.md', { query: '?raw', import: 'default' })
+  const load = modules[`../../posts/${slug}.md`]
+  if (!load) return false
+  const raw = await load()
+  const { data, content } = matter(raw)
+  form.value = { ...data, content }
+  hasPublishedSource.value = true
+  return true
+}
+
+const resetToPublished = async () => {
+  const slug = route.params.slug
+  if (!slug) return
+  if (!confirm('Discard this local draft and reload the published post?')) return
+  localStorage.removeItem(`draft_${slug}`)
+  localStorage.removeItem('editor_current_draft')
+  loadedDraft.value = false
+  await loadPublishedPost(slug)
+}
 
 onMounted(async () => {
-  const slug = route.params.slug;
-  
-  // Check for unsaved session if not editing an existing post
+  const slug = route.params.slug
+
   if (!slug) {
-    const lastSession = localStorage.getItem('editor_current_draft');
+    const lastSession = localStorage.getItem('editor_current_draft')
     if (lastSession) {
-      const parsed = JSON.parse(lastSession);
-      if (parsed.title || parsed.content) {
-        hasUnsavedSession.value = true;
-      }
+      const parsed = JSON.parse(lastSession)
+      if (parsed.title || parsed.content) hasUnsavedSession.value = true
     }
   }
 
   if (slug) {
-    isEditing.value = true;
+    isEditing.value = true
     try {
-      // Try to load from posts first
-      const rawContent = await import(`../../posts/${slug}.md?raw`);
-      const { data, content } = matter(rawContent.default);
-      form.value = {
-        ...data,
-        content
-      };
-    } catch (e) {
-      // If fail, check local storage
-      const draft = localStorage.getItem(`draft_${slug}`);
+      // Prefer a local draft (resume edits), otherwise load the published post.
+      const draft = localStorage.getItem(`draft_${slug}`)
       if (draft) {
-        form.value = JSON.parse(draft);
+        form.value = JSON.parse(draft)
+        loadedDraft.value = true
+        const modules = import.meta.glob('../../posts/*.md', { query: '?raw', import: 'default' })
+        hasPublishedSource.value = !!modules[`../../posts/${slug}.md`]
+      } else {
+        await loadPublishedPost(slug)
+      }
+    } catch (e) {
+      const draft = localStorage.getItem(`draft_${slug}`)
+      if (draft) {
+        form.value = JSON.parse(draft)
+        loadedDraft.value = true
       }
     }
   }
-});
+})
 
-// Auto-save draft to local storage on change
-watch(form, (newVal) => {
-  if (newVal.title || newVal.content) {
-    localStorage.setItem('editor_current_draft', JSON.stringify(newVal));
-  }
-}, { deep: true });
+// Auto-save the working session to localStorage on change
+watch(
+  form,
+  (newVal) => {
+    if (newVal.title || newVal.content) {
+      localStorage.setItem('editor_current_draft', JSON.stringify(newVal))
+    }
+  },
+  { deep: true }
+)
 </script>
 
-<style lang="scss" scoped>
-.restore-banner {
-  background: var(--accent-color);
-  color: #fff;
-  padding: 10px 20px;
+<style scoped>
+.editor {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.restore {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.9rem;
-  z-index: 100;
-
-  .banner-actions {
-    display: flex;
-    gap: 15px;
-    align-items: center;
-  }
+  gap: 14px;
+  background: var(--rust);
+  color: var(--paper);
+  padding: 10px clamp(16px, 3vw, 40px);
+}
+.restore-actions {
+  display: flex;
+  gap: 14px;
+}
+.restore button {
+  color: var(--paper);
+  text-decoration: underline;
 }
 
-.blog-editor {
-  background-color: var(--background-color);
-  height: 100vh;
+.ed-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 16px clamp(16px, 3vw, 40px);
+  border-bottom: 1px solid var(--hairline);
+}
+.back {
+  color: var(--taupe);
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--rust);
+}
+.ed-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 28px;
+  margin: 0;
+}
+.ed-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.act {
+  border: 1px solid var(--hairline-strong);
+  padding: 9px 14px;
+  font-size: 9px;
+  color: var(--ink);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.act:hover:not(:disabled) {
+  border-color: var(--rust);
+  color: var(--rust);
+}
+.act.primary {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.act.primary:hover:not(:disabled) {
+  background: var(--rust);
+  border-color: var(--rust);
+  color: var(--paper);
+}
+.act:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.ed-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.ed-form {
+  padding: 24px clamp(16px, 3vw, 40px);
+  border-right: 1px solid var(--hairline);
   display: flex;
   flex-direction: column;
-  color: var(--default-color);
+  gap: 14px;
+  overflow-y: auto;
+  max-height: calc(100vh - var(--topbar-h) - 70px);
 }
 
-.editor-header {
-  background: rgba(255, 255, 255, 0.05);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 15px 0;
-  z-index: 10;
+.ed-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--taupe);
 }
-
-.back-link {
-  color: #a8a9b4;
-  font-size: 1.5rem;
-  transition: 0.3s;
-  &:hover {
-    color: var(--accent-color);
-  }
+.ed-form label.grow {
+  flex: 1;
 }
-
-.editor-container {
+.ed-2col {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  flex-grow: 1;
-  overflow: hidden;
+  gap: 14px;
 }
 
-.editor-form {
+.input {
+  font-family: var(--font-grotesk);
+  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--paper);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+.input:focus {
+  border-color: var(--rust);
+}
+.input:disabled {
+  opacity: 0.6;
+}
+.area {
+  resize: vertical;
+  line-height: 1.6;
+}
+.mono-area {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.ed-preview {
+  padding: 24px clamp(16px, 3vw, 40px);
   overflow-y: auto;
-  
-  .form-label {
-    color: #a8a9b4;
-    font-weight: 600;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-  }
-
-  .form-control {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #fff;
-    border-radius: 8px;
-    padding: 12px;
-
-    &:focus {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: var(--accent-color);
-      box-shadow: 0 0 0 0.25rem rgba(var(--accent-color-rgb), 0.25);
-    }
-  }
-
-  .markdown-textarea {
-    font-family: "Courier New", Courier, monospace;
-    font-size: 1rem;
-    line-height: 1.6;
-    resize: none;
-  }
+  max-height: calc(100vh - var(--topbar-h) - 70px);
+  background: var(--paper-2);
 }
-
-.editor-preview {
-  overflow-y: auto;
-  background: rgba(255, 255, 255, 0.01);
-
-  .preview-label {
-    color: var(--accent-color);
-    font-weight: 700;
-    font-size: 0.9rem;
-    text-transform: uppercase;
-  }
-
-  .preview-content {
-    background: transparent;
-    max-width: 100%;
-  }
-
-  .preview-title {
-    font-size: 2.5rem;
-    font-weight: 800;
-    font-family: "Raleway", sans-serif;
-  }
+.preview-label {
+  color: var(--rust);
+  margin: 0 0 14px;
 }
-
-.markdown-preview {
-  font-size: 1.1rem;
+.preview-body {
+  font-size: 15px;
   line-height: 1.8;
-  color: rgba(255, 255, 255, 0.9);
-
-  :deep(h2), :deep(h3) {
-    margin-top: 2rem;
-    color: #fff;
-  }
-  :deep(p) { margin-bottom: 1.2rem; }
-  :deep(pre) {
-    background: #0f172a;
-    padding: 1rem;
-    border-radius: 8px;
-    margin: 1.5rem 0;
-  }
-  :deep(code) {
-    background: rgba(255, 255, 255, 0.1);
-    padding: 2px 5px;
-    border-radius: 4px;
-  }
-  :deep(img) {
-    max-width: 100%;
-    border-radius: 8px;
-  }
+  color: var(--ink-soft);
+}
+.preview-body :deep(h1),
+.preview-body :deep(h2),
+.preview-body :deep(h3) {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--ink);
+}
+.preview-body :deep(pre) {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 12.5px;
+}
+.preview-body :deep(code) {
+  font-family: var(--font-mono);
+}
+.preview-body :deep(a) {
+  color: var(--rust);
+}
+.preview-body :deep(blockquote) {
+  border-left: 2px solid var(--rust);
+  padding-left: 14px;
+  font-style: italic;
 }
 
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.btn-success {
-  background: #198754;
-  border: none;
-  padding: 10px 20px;
-  font-weight: 600;
-  border-radius: 8px;
-  &:hover { background: #157347; }
-  &:disabled { opacity: 0.6; cursor: not-allowed; }
-}
-
-@media (max-width: 992px) {
-  .editor-container {
+@media (max-width: 900px) {
+  .ed-grid {
     grid-template-columns: 1fr;
   }
-  .editor-preview {
-    display: none; // Hide preview on mobile editor for better UX
+  .ed-form {
+    border-right: none;
+    border-bottom: 1px solid var(--hairline);
+    max-height: none;
+  }
+  .ed-preview {
+    max-height: none;
   }
 }
 </style>
