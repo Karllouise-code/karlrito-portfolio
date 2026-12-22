@@ -1,294 +1,297 @@
 <template>
-  <div class="admin-dashboard dark-background">
-    <div class="container py-5">
-      <div class="d-flex justify-content-between align-items-center mb-5">
+  <div class="dash">
+    <PageBar />
+    <main class="wrap">
+      <header class="head" v-reveal>
         <div>
-          <h1 class="admin-title">Blog Management</h1>
-          <p class="text-muted">Manage your portfolio blog posts and drafts.</p>
+          <p class="mono kicker">✳ Admin — blog management</p>
+          <h1 class="title">Dashboard</h1>
         </div>
-        <div class="d-flex gap-2">
-          <button @click="handleLogout" class="btn btn-outline-danger">
-            <i class="bi bi-box-arrow-right"></i> Logout
-          </button>
-          <router-link to="/admin/editor" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> Create New Post
-          </router-link>
+        <div class="head-actions">
+          <RouterLink to="/admin/editor" class="btn mono">+ New post</RouterLink>
+          <button type="button" class="btn ghost mono" @click="handleLogout">Log out</button>
+        </div>
+      </header>
+
+      <div class="stats" v-reveal="80">
+        <div class="stat">
+          <span class="stat-value">{{ posts.length }}</span>
+          <span class="stat-label mono">Published posts</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">{{ drafts.length }}</span>
+          <span class="stat-label mono">Local drafts</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">{{ totalWords }}</span>
+          <span class="stat-label mono">Words shipped</span>
         </div>
       </div>
 
-      <div class="admin-stats row mb-4">
-        <div class="col-md-4">
-          <div class="stat-card">
-            <span class="stat-value">{{ posts.length }}</span>
-            <span class="stat-label">Published Posts</span>
+      <section class="block" v-reveal="140">
+        <h2 class="block-title mono">Published — src/posts/*.md</h2>
+        <div class="table">
+          <div class="t-row head mono">
+            <span>Title</span><span>Date</span><span>Category</span><span></span>
           </div>
-        </div>
-        <div class="col-md-4">
-          <div class="stat-card">
-            <span class="stat-value">{{ drafts.length }}</span>
-            <span class="stat-label">Local Drafts</span>
+          <div class="t-row" v-for="p in posts" :key="p.slug">
+            <span class="t-title">{{ p.title }}</span>
+            <span class="mono t-dim">{{ formatDate(p.date) }}</span>
+            <span class="mono t-dim">{{ p.category || '—' }}</span>
+            <span class="t-actions mono">
+              <RouterLink :to="`/blog/${p.slug}`">View ↗</RouterLink>
+              <button type="button" @click="editPost(p.slug)">Edit</button>
+            </span>
           </div>
+          <p v-if="!posts.length" class="empty mono">No posts found.</p>
         </div>
-      </div>
+      </section>
 
-      <!-- Local Drafts Section -->
-      <div v-if="drafts.length > 0" class="mb-5">
-        <h3 class="mb-3 section-subtitle"><i class="bi bi-pencil-square"></i> Local Drafts</h3>
-        <div class="posts-table-container">
-          <table class="table admin-table">
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Last Modified</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="draft in drafts" :key="draft.slug">
-                <td>
-                  <span class="post-table-title">{{ draft.title || 'Untitled Draft' }}</span>
-                  <small class="d-block text-muted">{{ draft.slug || 'no-slug' }}</small>
-                </td>
-                <td>{{ formatDate(draft.lastSaved) }}</td>
-                <td>
-                  <div class="btn-group">
-                    <button @click="resumeDraft(draft.slug)" class="btn btn-sm btn-primary" title="Resume">
-                      <i class="bi bi-play-fill"></i> Resume
-                    </button>
-                    <button @click="deleteDraft(draft.slug)" class="btn btn-sm btn-outline-danger" title="Delete">
-                      <i class="bi bi-trash"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+      <section class="block" v-reveal="200">
+        <h2 class="block-title mono">Drafts — localStorage</h2>
+        <div class="table">
+          <div class="t-row" v-for="d in drafts" :key="d.slug">
+            <span class="t-title">{{ d.title || '(untitled)' }} <em class="mono draft-tag">draft</em></span>
+            <span class="mono t-dim">{{ formatDate(d.date) }}</span>
+            <span class="mono t-dim">{{ d.category || '—' }}</span>
+            <span class="t-actions mono">
+              <button type="button" @click="resumeDraft(d.slug)">Resume</button>
+              <button type="button" class="danger" @click="deleteDraft(d.slug)">Delete</button>
+            </span>
+          </div>
+          <p v-if="!drafts.length" class="empty mono">No drafts. Clean desk.</p>
         </div>
-      </div>
-
-      <!-- Published Posts Section -->
-      <div>
-        <h3 class="mb-3 section-subtitle"><i class="bi bi-journal-check"></i> Published Posts</h3>
-        <div class="posts-table-container">
-          <table class="table admin-table">
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Date</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="post in posts" :key="post.slug">
-                <td>
-                  <span class="post-table-title">{{ post.title }}</span>
-                  <small class="d-block text-muted">/blog/{{ post.slug }}</small>
-                </td>
-                <td>{{ formatDate(post.date) }}</td>
-                <td>
-                  <span class="badge bg-success">Published</span>
-                </td>
-                <td>
-                  <div class="btn-group">
-                    <button @click="editPost(post.slug)" class="btn btn-sm btn-outline-light" title="Edit">
-                      <i class="bi bi-pencil"></i>
-                    </button>
-                    <router-link :to="'/blog/' + post.slug" class="btn btn-sm btn-outline-light" target="_blank" title="View">
-                      <i class="bi bi-eye"></i>
-                    </router-link>
-                  </div>
-                </td>
-              </tr>
-              <tr v-if="posts.length === 0">
-                <td colspan="4" class="text-center py-5">
-                  <p class="text-muted">No published posts found. Export a draft and add it to your project to see it here.</p>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+      </section>
+    </main>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import matter from 'gray-matter';
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import matter from 'gray-matter'
+import PageBar from '@/components/PageBar.vue'
 
-const router = useRouter();
-const posts = ref([]);
-const drafts = ref([]);
+const router = useRouter()
+const posts = ref([])
+const drafts = ref([])
 
+const totalWords = computed(() =>
+  posts.value.reduce((n, p) => n + String(p.content || '').split(/\s+/).filter(Boolean).length, 0)
+)
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 const formatDate = (date) => {
-  if (!date) return 'N/A';
-  return new Date(date).toLocaleDateString();
-};
+  if (!date) return 'N/A'
+  const d = new Date(date)
+  if (Number.isNaN(d.getTime())) return String(date)
+  return `${String(d.getUTCDate()).padStart(2, '0')} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
+}
 
-const editPost = (slug) => {
-  router.push(`/admin/editor/${slug}`);
-};
+const editPost = (slug) => router.push(`/admin/editor/${slug}`)
+const resumeDraft = (slug) => router.push(`/admin/editor/${slug}`)
 
 const handleLogout = () => {
-  sessionStorage.removeItem('admin_auth');
-  router.push('/admin/login');
-};
-
-const resumeDraft = (slug) => {
-  router.push(`/admin/editor/${slug}`);
-};
+  sessionStorage.removeItem('admin_auth')
+  router.push('/admin/login')
+}
 
 const deleteDraft = (slug) => {
   if (confirm(`Are you sure you want to delete the draft: ${slug}?`)) {
-    localStorage.removeItem(`draft_${slug}`);
-    loadDrafts();
+    localStorage.removeItem(`draft_${slug}`)
+    loadDrafts()
   }
-};
+}
 
 const loadDrafts = () => {
-  const localDrafts = [];
+  const localDrafts = []
   for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key.startsWith('draft_')) {
+    const key = localStorage.key(i)
+    if (key && key.startsWith('draft_')) {
       try {
-        const draftData = JSON.parse(localStorage.getItem(key));
-        localDrafts.push(draftData);
+        localDrafts.push(JSON.parse(localStorage.getItem(key)))
       } catch (e) {
-        console.error("Error parsing draft:", key);
+        console.error('Error parsing draft:', key, e)
       }
     }
   }
-  drafts.value = localDrafts;
-};
+  drafts.value = localDrafts
+}
 
 onMounted(async () => {
-  loadDrafts();
-  
+  loadDrafts()
+
   try {
-    const postModules = import.meta.glob('../../posts/*.md', { as: 'raw' });
-
-    const postPromises = Object.entries(postModules).map(async ([path, getRawContent]) => {
-      const rawContent = await getRawContent();
-      const { data } = matter(rawContent);
-      return {
-        ...data,
-        date: new Date(data.date),
-      };
-    });
-
-    let loadedPosts = await Promise.all(postPromises);
-    loadedPosts.sort((a, b) => b.date - a.date);
-    posts.value = loadedPosts;
+    const modules = import.meta.glob('../../posts/*.md', { query: '?raw', import: 'default' })
+    const list = await Promise.all(
+      Object.entries(modules).map(async ([path, load]) => {
+        const raw = await load()
+        const { data, content } = matter(raw)
+        return { ...data, content, slug: data.slug || path.split('/').pop().replace(/\.md$/, ''), sortDate: new Date(data.date) }
+      })
+    )
+    list.sort((a, b) => b.sortDate - a.sortDate)
+    posts.value = list
   } catch (e) {
-    console.error("Error loading blog posts for admin:", e);
+    console.error('Error loading blog posts for admin:', e)
   }
-});
+})
 </script>
 
-<style lang="scss" scoped>
-.admin-dashboard {
-  background-color: var(--background-color);
+<style scoped>
+.dash {
   min-height: 100vh;
-  color: var(--default-color);
-  padding-top: 50px;
 }
-
-.admin-title {
-  font-family: "Raleway", sans-serif;
-  font-weight: 700;
+.wrap {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: clamp(40px, 8vh, 80px) clamp(16px, 3vw, 40px) 90px;
 }
-
-.section-subtitle {
-  font-family: "Raleway", sans-serif;
-  font-weight: 600;
-  color: var(--accent-color);
+.head {
   display: flex;
-  align-items: center;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.kicker {
+  color: var(--rust);
+  margin: 0 0 10px;
+}
+.title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(38px, 5.5vw, 60px);
+  margin: 0;
+}
+.head-actions {
+  display: flex;
   gap: 10px;
 }
+.btn {
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 11px 16px;
+  text-decoration: none;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+.btn:hover {
+  background: var(--rust);
+  border-color: var(--rust);
+}
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+}
+.btn.ghost:hover {
+  color: var(--rust);
+  border-color: var(--rust);
+  background: transparent;
+}
 
-.stat-card {
-  background: rgba(255, 255, 255, 0.05);
+.stats {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px;
+  background: var(--hairline);
+  border: 1px solid var(--hairline);
+}
+.stat {
+  background: var(--paper);
   padding: 20px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
+  gap: 6px;
+}
+.stat-value {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--rust);
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  color: var(--taupe);
+}
+
+.block {
+  margin-top: 44px;
+}
+.block-title {
+  color: var(--taupe);
+  border-bottom: 1px solid var(--hairline-strong);
+  padding-bottom: 10px;
+  margin: 0 0 0;
+}
+.table {
+  border-bottom: 1px solid var(--hairline-strong);
+}
+.t-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 120px 150px;
+  gap: 16px;
   align-items: center;
-
-  .stat-value {
-    font-size: 2.5rem;
-    font-weight: 700;
-    color: var(--accent-color);
-  }
-  .stat-label {
-    color: #a8a9b4;
-    text-transform: uppercase;
-    font-size: 0.8rem;
-    letter-spacing: 1px;
-  }
+  padding: 14px 10px;
+  border-top: 1px solid var(--hairline);
+}
+.t-row.head {
+  color: var(--taupe);
+  border-top: none;
+  padding: 10px;
+}
+.t-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+}
+.draft-tag {
+  color: var(--rust);
+  font-size: 8px;
+  border: 1px solid var(--rust);
+  padding: 2px 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.t-dim {
+  color: var(--taupe);
+  font-size: 9px;
+}
+.t-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+.t-actions a,
+.t-actions button {
+  color: var(--rust);
+  text-decoration: none;
+  font-size: 9px;
+}
+.t-actions a:hover,
+.t-actions button:hover {
+  color: var(--ink);
+}
+.t-actions .danger {
+  color: var(--taupe);
+}
+.t-actions .danger:hover {
+  color: #b91c1c;
+}
+.empty {
+  color: var(--taupe);
+  padding: 18px 10px;
+  margin: 0;
+  border-top: 1px solid var(--hairline);
 }
 
-.posts-table-container {
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  overflow: hidden;
-}
-
-.admin-table {
-  margin-bottom: 0;
-  color: #fff;
-
-  thead th {
-    background: rgba(255, 255, 255, 0.05);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 15px 20px;
-    color: #a8a9b4;
-    font-weight: 600;
-    text-transform: uppercase;
-    font-size: 0.8rem;
+@media (max-width: 760px) {
+  .t-row {
+    grid-template-columns: minmax(0, 1fr) 110px;
   }
-
-  tbody td {
-    padding: 15px 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    vertical-align: middle;
-  }
-
-  .post-table-title {
-    font-weight: 600;
-    font-size: 1.1rem;
-  }
-}
-
-.btn-primary {
-  background: var(--accent-color);
-  border: none;
-  padding: 10px 20px;
-  font-weight: 600;
-  border-radius: 8px;
-  &:hover {
-    background: #0678e3;
-  }
-}
-
-.btn-outline-light {
-  border-color: rgba(255, 255, 255, 0.2);
-  &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: #fff;
-  }
-}
-
-.btn-outline-danger {
-  color: #dc3545;
-  border-color: rgba(220, 53, 69, 0.3);
-  &:hover {
-    background: #dc3545;
-    color: #fff;
+  .t-row .t-dim:nth-child(3) {
+    display: none;
   }
 }
 </style>

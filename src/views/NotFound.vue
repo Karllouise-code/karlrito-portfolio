@@ -1,83 +1,49 @@
 <template>
-  <div class="not-found-page dark-background">
-    <div class="container text-center">
-      <div class="error-code">404</div>
-      <h1 class="error-title">Page Not Found</h1>
-      <p class="error-description">The page you're looking for doesn't exist or has been moved.</p>
-      <router-link to="/" class="btn-home">
-        <i class="bi bi-house-door me-2"></i>Back to Home
-      </router-link>
-    </div>
+  <div class="nf">
+    <PageBar />
+    <main class="wrap">
+      <p class="mono kicker" v-reveal>Error 404 — off the page</p>
+      <h1 class="title" v-reveal="80">This page <em>wandered off.</em></h1>
+      <p class="mono" v-reveal="160">
+        <RouterLink to="/">← Back to the masthead</RouterLink>
+      </p>
+    </main>
   </div>
 </template>
 
-<script>
-export default {
-  name: "NotFound",
-};
+<script setup>
+import PageBar from '@/components/PageBar.vue'
 </script>
 
-<style scoped lang="scss">
-.not-found-page {
+<style scoped>
+.nf {
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--background-color);
-  color: var(--default-color);
-  padding: 40px 20px;
 }
-
-.error-code {
-  font-size: 8rem;
-  font-weight: 900;
-  line-height: 1;
-  font-family: "Raleway", sans-serif;
-  background: linear-gradient(135deg, var(--accent-color), rgba(var(--accent-color-rgb), 0.6));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  margin-bottom: 1rem;
+.wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: clamp(64px, 14vh, 140px) clamp(16px, 3vw, 40px);
 }
-
-.error-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  font-family: "Raleway", sans-serif;
-  margin-bottom: 1rem;
+.kicker {
+  color: var(--rust);
+  margin: 0 0 16px;
 }
-
-.error-description {
-  font-size: 1.2rem;
-  color: rgba(255, 255, 255, 0.6);
-  max-width: 500px;
-  margin: 0 auto 2rem;
+.title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(44px, 7vw, 84px);
+  line-height: 1.02;
+  margin: 0 0 24px;
 }
-
-.btn-home {
-  display: inline-flex;
-  align-items: center;
-  background: var(--accent-color);
-  color: #fff;
-  padding: 14px 35px;
-  border-radius: 50px;
-  font-weight: 600;
+.title em {
+  color: var(--rust);
+}
+.wrap .mono a {
+  color: var(--ink);
   text-decoration: none;
-  transition: all 0.3s ease;
-
-  &:hover {
-    background: #0678e3;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 20px rgba(var(--accent-color-rgb), 0.3);
-    color: #fff;
-  }
+  border-bottom: 1px solid var(--rust);
 }
-
-@media (max-width: 576px) {
-  .error-code {
-    font-size: 5rem;
-  }
-  .error-title {
-    font-size: 1.8rem;
-  }
+.wrap .mono a:hover {
+  color: var(--rust);
 }
 </style>

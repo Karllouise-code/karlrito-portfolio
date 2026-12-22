@@ -1,6 +1,6 @@
-const AdminDashboard = () => import('@/views/admin/AdminDashboard.vue');
-const BlogEditor = () => import('@/views/admin/BlogEditor.vue');
-const AdminLogin = () => import('@/views/admin/Login.vue');
+const AdminDashboard = () => import('@/views/admin/AdminDashboard.vue')
+const BlogEditor = () => import('@/views/admin/BlogEditor.vue')
+const AdminLogin = () => import('@/views/admin/Login.vue')
 
 const adminRoutes = [
   {
@@ -13,15 +13,15 @@ const adminRoutes = [
     path: '/admin',
     name: 'AdminDashboard',
     component: AdminDashboard,
-    meta: { title: 'Admin Dashboard — Karl Rito', description: 'Blog management dashboard.', requiresAuth: true }
+    meta: { title: 'Admin Dashboard — Karl Rito', description: 'Blog management dashboard.', requiresAuth: true },
   },
   {
     path: '/admin/editor/:slug?',
     name: 'BlogEditor',
     component: BlogEditor,
     props: true,
-    meta: { title: 'Blog Editor — Karl Rito', description: 'Write and edit blog posts.', requiresAuth: true }
-  }
-];
+    meta: { title: 'Blog Editor — Karl Rito', description: 'Write and edit blog posts.', requiresAuth: true },
+  },
+]
 
-export default adminRoutes;
+export default adminRoutes

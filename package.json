@@ -1,36 +1,31 @@
 {
-  "name": "vite-project",
-  "version": "0.0.0",
+  "name": "karlrito-portfolio",
   "private": true,
+  "version": "0.0.0",
   "type": "module",
-  "engines": {
-    "node": "^20.19.0 || >=22.12.0"
-  },
   "scripts": {
     "dev": "vite",
-    "dev:netlify": "netlify dev",
     "build": "node scripts/generate-feed.js && vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@emailjs/browser": "^4.4.1",
-    "@netlify/blobs": "^10.7.9",
-    "@popperjs/core": "^2.11.8",
-    "aos": "^2.3.4",
-    "bootstrap": "^5.3.8",
-    "gray-matter": "^4.0.3",
-    "highlight.js": "^11.11.1",
-    "marked": "^17.0.1",
-    "typed.js": "^2.1.0",
-    "vue": "^3.5.22",
-    "vue-pdf-embed": "^2.1.3",
-    "vue-router": "^4.5.1"
+    "preview": "vite preview",
+    "dev:netlify": "netlify dev"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.1",
-    "sass": "^1.93.2",
-    "vite": "^7.1.7",
+    "@types/node": "22.19.17",
+    "typescript": "5.9.3",
+    "vite": "7.3.7"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^10.7.13",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "gray-matter": "^4.0.3",
+    "highlight.js": "^11.13.0",
+    "marked": "^17.0.6",
     "vite-plugin-node-polyfills": "^0.24.0",
-    "vite-plugin-vue-devtools": "^8.0.2"
+    "vue": "^3.5.48",
+    "vue-pdf-embed": "^2.1.7",
+    "vue-router": "^4.6.5"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
   }
 }
