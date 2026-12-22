@@ -75,7 +75,7 @@ import { skillCategories } from '@/data/skills.js'
 .cols {
   margin-top: clamp(30px, 5vh, 52px);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: clamp(24px, 3vw, 48px);
 }
 
