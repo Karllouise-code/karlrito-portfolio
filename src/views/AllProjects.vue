@@ -87,7 +87,7 @@ import { projects } from '@/data/projects.js'
 .grid {
   margin-top: clamp(30px, 5vh, 52px);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 1px;
   background: var(--hairline);
   border: 1px solid var(--hairline);

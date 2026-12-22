@@ -222,16 +222,17 @@ onMounted(async () => {
 
 @media (max-width: 760px) {
   .post {
-    grid-template-columns: minmax(0, 1fr) 24px;
-    gap: 6px 14px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
   }
   .p-date,
   .p-meta {
-    grid-column: 1;
+    grid-column: auto;
     text-align: left;
   }
   .p-arrow {
-    grid-row: 1;
+    display: none;
   }
 }
 </style>
